@@ -1,0 +1,9 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: cluster-vars
+  namespace: flux-system
+data:
+  CLUSTER_NAME: gcp-usc1-lab-01
+  PROVIDER: gcp
+  REGION: us-central1

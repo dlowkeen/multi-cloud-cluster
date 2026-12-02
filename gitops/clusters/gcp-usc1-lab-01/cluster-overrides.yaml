@@ -1,0 +1,8 @@
+# Optional. Listed last in substituteFrom so these pins win over the ring.
+# Leave data empty until this cluster needs to run ahead of or behind its ring.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: cluster-overrides
+  namespace: flux-system
+data: {}

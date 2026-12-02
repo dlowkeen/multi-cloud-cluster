@@ -1,0 +1,5 @@
+# CIDR is a non-overlapping placeholder next to aws-usw2-lab (10.10.0.0/16). Confirm before apply.
+name: gcp-usc1-lab
+provider: gcp
+region: us-central1
+cidr: 10.20.0.0/16
