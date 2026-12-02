@@ -14,11 +14,11 @@ The lab proves that two independent Kubernetes clusters, one on EKS and one on G
 
 ## Architecture overview
 
-Two self-contained clusters sit behind an edge layer that chooses which one serves each request, while OpenTofu builds both and each cluster pulls its own configuration from Git. No cluster calls the other at runtime.
+Two self-contained clusters sit behind an edge layer that chooses which one serves each request, while Terraform builds both and each cluster pulls its own configuration from Git. No cluster calls the other at runtime.
 
-&#91;embedded content: architecture · 2 clusters, edge, Flux, Git, OpenTofu\]
+&#91;embedded content: architecture · 2 clusters, edge, Flux, Git, Terraform\]
 
-Requests flow down through the edge to a cluster's ingress. Each cluster's Flux pulls from Git, and OpenTofu builds the clusters and bootstraps Flux, so a failure in one cluster does not reach the other.
+Requests flow down through the edge to a cluster's ingress. Each cluster's Flux pulls from Git, and Terraform builds the clusters and bootstraps Flux, so a failure in one cluster does not reach the other.
 
 ## Decisions made
 
@@ -28,10 +28,10 @@ Every choice favors independent failure domains: a bad change or outage in one c
 | --- | --- | --- |
 | Topology | One cluster per cloud, no stretched cluster | Separate control planes, independent upgrades, smaller blast radius |
 | Cross-cluster networking | No Cilium Cluster Mesh | Each cluster handles itself; no VPN or pod CIDR planning needed |
-| Provisioning | OpenTofu (Terraform-compatible) | Open source, well-maintained EKS and GKE modules |
+| Provisioning | Terraform | The common CLI. The public EKS and GKE modules, and their docs, target it |
 | State | Remote S3 bucket, one state file per live directory | No secrets in Git, locking, an apply in one directory cannot block another |
-| Live stacks | One directory per state, module source `ref` pinned there | A partial OpenTofu rollout is a diff. The registry keeps identity and sizing, not a version per module |
-| CI credentials | GitHub OIDC to a tooling account, which assumes `opentofu-apply` in the account named by the registry | One login covers every account. Billing stays per account, and a new cluster adds no GitHub secret |
+| Live stacks | One directory per state, module source `ref` pinned there | A partial Terraform rollout is a diff. The registry keeps identity and sizing, not a version per module |
+| CI credentials | GitHub OIDC to a tooling account, which assumes `terraform-apply` in the account named by the registry | One login covers every account. Billing stays per account, and a new cluster adds no GitHub secret |
 | GitOps controller | Flux, running in each cluster (pull model) | No hub to share fate with or to hold credentials for every cluster. Argo CD would add a central view and ApplicationSets, at the cost of a hub |
 | Shared config | Kustomize bases in `base/` that every cluster includes | Change defaults once; each cluster directory stays thin |
 | Version rollouts | Rings: one version-pin ConfigMap per ring (`canary`, `ring-1`, `ring-2`) | A new version reaches one ring at a time through reviewed PRs |
@@ -40,7 +40,7 @@ Every choice favors independent failure domains: a bad change or outage in one c
 | Ordering within a cluster | `dependsOn` between Flux Kustomizations | Per-cluster by design; one cluster's failure never stalls another |
 | App manifests | App owns its Helm chart; GitOps repo holds the HelmRelease, pins, and overrides | Developers own manifests, deployment state stays in one place |
 | Cluster routing | Weighted DNS first, then a proxy-based global load balancer | Compare failover times directly |
-| DNS records | Managed in OpenTofu first, ExternalDNS later | Keeps the routing layer visibly separate from the clusters |
+| DNS records | Managed in Terraform first, ExternalDNS later | Keeps the routing layer visibly separate from the clusters |
 | Repo | One repo with `infra/` and `gitops/` | Solo lab; the directory boundary teaches the lifecycle split |
 
 ## Repo layout
@@ -128,7 +128,7 @@ Modules are grouped by what they produce. Each directory under `live/` is one st
 
 ## Registry and naming
 
-Each network and each cluster has a registry file. That file is the identity OpenTofu and GitOps both read: name, provider, region, account or project, size, ring, and which network a cluster uses.
+Each network and each cluster has a registry file. That file is the identity Terraform and GitOps both read: name, provider, region, account or project, size, ring, and which network a cluster uses.
 
 Names follow `provider-region-env-ordinal` (clusters) and `provider-region-env` (networks), for example `aws-usw2-lab-01` and `gcp-usc1-lab`. Avoid names like `eks` that imply there is only one.
 
@@ -160,7 +160,7 @@ The GKE cluster file has the same shape with `provider: gcp`, `region: us-centra
 
 The `flux/` stack reads that cluster's registry file and points Flux at `gitops/clusters/<name>`. The registry `ring` must match the ring that cluster's `kustomization.yaml` includes, and `check-rings.sh` compares the two in CI so they cannot drift. `CLUSTER_NAME` in `cluster-vars.yaml` must equal the registry `name`.
 
-## OpenTofu stacks and state
+## Terraform stacks and state
 
 State lives in one S3 bucket, never in Git, with one state file per live directory. A cluster has two, `cluster/` and `flux/`, so reinstalling Flux does not touch the cluster state. An apply in one directory cannot lock or rewrite another.
 
@@ -180,10 +180,10 @@ Applying the AWS cluster:
 make apply DIR=infra/live/clusters/aws-usw2-lab-01/cluster
 ```
 
-That runs `tofu init` and `tofu apply` in the directory. The backend key is in the directory, so moving to another cluster does not need `-reconfigure`. The stack reads `infra/registry/clusters/aws-usw2-lab-01.yaml` and the network stack's outputs. `matrix.sh` turns the registry into one job per cluster, grouped by ring, with an approval gate between rings.
+That runs `terraform init` and `terraform apply` in the directory. The backend key is in the directory, so moving to another cluster does not need `-reconfigure`. The stack reads `infra/registry/clusters/aws-usw2-lab-01.yaml` and the network stack's outputs. `matrix.sh` turns the registry into one job per cluster, grouped by ring, with an approval gate between rings.
 
-- **Module pins:** the `ref` on a module source is its version. OpenTofu requires that source to be a literal, so the pin is visible in the diff. A relative path into `infra/modules/` would point every cluster at the same working tree.
-- **Locking:** recent OpenTofu versions support native S3 lockfile locking; a DynamoDB table is the older approach. Check the current docs for your version.
+- **Module pins:** the `ref` on a module source is its version. Terraform requires that source to be a literal, so the pin is visible in the diff. A relative path into `infra/modules/` would point every cluster at the same working tree.
+- **Locking:** recent Terraform versions support native S3 lockfile locking; a DynamoDB table is the older approach. Check the current docs for your version.
 - **Bucket bootstrap:** the bucket is created by its own tiny stack with local state, so it is not managed by the state it holds.
 - **Cross-cloud resources:** a stack's backend is only where its state is stored, so one stack can manage AWS and GCP resources at once. Stacks are split by lifecycle and ownership, not by cloud.
 - **Repeated boilerplate:** Terragrunt can generate the backend block and the module stanza. The per-directory layout stays either way.
@@ -192,23 +192,23 @@ That runs `tofu init` and `tofu apply` in the directory. The backend key is in t
 
 Each cluster has its own AWS account or GCP project, so its bill is separate. GitHub stores no credential per account.
 
-Actions authenticates once, with OIDC, to a role in a tooling account. That role can assume a role named `opentofu-apply` in the account the registry file names. The workflow reads `account_id` or `project_id` from the registry and hops there. A new cluster adds an account, that role trusting the tooling role, a registry file, and a live directory.
+Actions authenticates once, with OIDC, to a role in a tooling account. That role can assume a role named `terraform-apply` in the account the registry file names. The workflow reads `account_id` or `project_id` from the registry and hops there. A new cluster adds an account, that role trusting the tooling role, a registry file, and a live directory.
 
 ```
 GitHub OIDC
   → role in the tooling account
-      → opentofu-apply in the account from the registry
+      → terraform-apply in the account from the registry
 ```
 
-State stays in the tooling account. The S3 backend uses the tooling role, and the AWS or Google provider assumes the target, so the resources and their bill land in the cluster's account. The role name is fixed, so the ARN is `arn:aws:iam::<account-id>:role/opentofu-apply` and is not a secret. On GCP the provider impersonates `opentofu-apply@<project-id>.iam.gserviceaccount.com`.
+State stays in the tooling account. The S3 backend uses the tooling role, and the AWS or Google provider assumes the target, so the resources and their bill land in the cluster's account. The role name is fixed, so the ARN is `arn:aws:iam::<account-id>:role/terraform-apply` and is not a secret. On GCP the provider impersonates `terraform-apply@<project-id>.iam.gserviceaccount.com`.
 
 A GCP stack needs both logins in the same job: the AWS tooling role to read and write state, and Workload Identity Federation to impersonate the project's apply service account.
 
-The edge stack assumes `opentofu-apply` in the tooling account, because one record set points at every cluster. The Cloudflare token for the proxy load balancer is the one static GitHub secret, added in phase 2.
+The edge stack assumes `terraform-apply` in the tooling account, because one record set points at every cluster. The Cloudflare token for the proxy load balancer is the one static GitHub secret, added in phase 2.
 
-Before the first apply in a new account, create the account and stamp `opentofu-apply` so it trusts the tooling role. `bootstrap` creates the state bucket, the GitHub OIDC provider, and the tooling role. It does not create the per-account role, because it cannot sign in to an account that has no role yet.
+Before the first apply in a new account, create the account and stamp `terraform-apply` so it trusts the tooling role. `bootstrap` creates the state bucket, the GitHub OIDC provider, and the tooling role. It does not create the per-account role, because it cannot sign in to an account that has no role yet.
 
-Pull requests run `tofu plan`. Apply runs on main, one live directory at a time. GitHub Environments `canary` and `ring-1` are the approval gate, and `ring-1` requires a reviewer. The environment holds no cloud credentials.
+Pull requests run `terraform plan`. Apply runs on main, one live directory at a time. GitHub Environments `canary` and `ring-1` are the approval gate, and `ring-1` requires a reviewer. The environment holds no cloud credentials.
 
 The tooling role's trust is the login that can reach every account. Limit it to this repo, the main branch, and the apply workflow.
 
@@ -411,7 +411,7 @@ Services without an entry keep the ring's pin. Keep overrides visible and tempor
 
 ## Edge routing and failover
 
-Which cluster serves a request is decided above the clusters, at the edge. Each cluster runs its own ingress controller and cloud load balancer; the edge layer chooses between them. Health checks make the live failover decision, and the OpenTofu config only defines the policy.
+Which cluster serves a request is decided above the clusters, at the edge. Each cluster runs its own ingress controller and cloud load balancer; the edge layer chooses between them. Health checks make the live failover decision, and the Terraform config only defines the policy.
 
 **Phase 1: weighted DNS.** One hostname, for example `api.<your-domain>`, with a weighted record pointing at each cluster's ingress load balancer plus a health check on each. Start at 50/50, then try failover mode (primary EKS, secondary GKE). Resolvers cache answers, so switchover takes about the record TTL plus health check time. Use a low TTL in the lab.
 
@@ -430,14 +430,14 @@ Which cluster serves a request is decided above the clusters, at the edge. Each 
 - Path and service routing stays inside each cluster's ingress, defined with Gateway API `HTTPRoute`s reconciled by Flux.
 - A per-tenant hostname (`tenant-x.<domain>`) is the simplest way to pin a tenant to a home cluster later.
 - The `edge` stack can only be applied after the ingress add-on has synced and each load balancer has a hostname. Read those from cluster stack outputs for two clusters; at larger scale, look them up by tag instead.
-- DNS records are managed in OpenTofu at first. ExternalDNS is an optional later step, and each instance would need its own owner ID so instances do not overwrite each other.
+- DNS records are managed in Terraform at first. ExternalDNS is an optional later step, and each instance would need its own owner ID so instances do not overwrite each other.
 
 ## Build order
 
 The order follows the dependencies: state bucket, networks, clusters, Flux, add-ons, apps, then the edge, which needs the ingress load balancer hostnames.
 
-1. **Repo and state bucket.** Create the repo skeleton and apply `bootstrap` in the tooling account. Done when the state bucket exists, GitHub OIDC can assume the tooling role, and `tofu init` works against the S3 backend from another directory.
-2. **Registry and networks.** Write the two network files and apply `infra/live/networks/aws-usw2-lab` and `infra/live/networks/gcp-usc1-lab`. Each account already has an `opentofu-apply` role trusting the tooling role. Done when both VPCs exist with the planned CIDRs.
+1. **Repo and state bucket.** Create the repo skeleton and apply `bootstrap` in the tooling account. Done when the state bucket exists, GitHub OIDC can assume the tooling role, and `terraform init` works against the S3 backend from another directory.
+2. **Registry and networks.** Write the two network files and apply `infra/live/networks/aws-usw2-lab` and `infra/live/networks/gcp-usc1-lab`. Each account already has a `terraform-apply` role trusting the tooling role. Done when both VPCs exist with the planned CIDRs.
 3. **Clusters.** Write the two cluster files and apply each `infra/live/clusters/<name>/cluster`, one at a time. Done when `kubectl get nodes` shows two ready nodes in each.
 4. **Flux on each cluster.** Apply `infra/live/clusters/<name>/flux` once per cluster. Done when `flux get kustomizations` shows each cluster's `flux-system` Ready and pointed at its own `gitops/clusters/<name>` directory.
 5. **Add-ons.** Write the base add-on HelmReleases, the ring files, and each cluster's `addons.yaml`. Done when the Gateway API CRDs, ingress controller, and cert-manager are Ready on both clusters and each ingress has a load balancer hostname.
@@ -483,7 +483,7 @@ Keep both clusters small and short-lived. EKS charges an hourly control plane fe
 - **`$` and missing variables.** Substitution rewrites any `${...}`, so literal ones must be escaped as `$${...}`, and a missing variable may become an empty string. Add a CI check that every referenced variable exists in the ring files.
 - **`dependsOn` and readiness.** Confirm how `wait: true` and HelmRelease readiness behave in your version, and how Helm tests fit in.
 - **Bootstrap and Git access.** Decide before step 4 how each cluster authenticates to the repo (a read-only deploy key is typical) and whether `flux-bootstrap` uses the Flux Terraform provider or `flux bootstrap`.
-- **S3 native locking** (`use_lockfile`) depends on your OpenTofu version.
+- **S3 native locking** (`use_lockfile`) depends on your Terraform version.
 
 **Deferred**
 

@@ -1,9 +1,9 @@
 # Plan on pull requests. Apply on main, one live directory at a time.
-# OIDC assumes the tooling role. OpenTofu then assumes opentofu-apply in the
+# OIDC assumes the tooling role. Terraform then assumes terraform-apply in the
 # account named by that directory's registry file. See
 # docs/multi-cloud-k8s-cluster-plan.md (CI credentials).
 
-name: tofu
+name: terraform
 
 on:
   pull_request:
@@ -32,7 +32,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Plan is not implemented yet
-        run: echo "tofu plan is not implemented yet"
+        run: echo "terraform plan is not implemented yet"
 
   apply:
     if: github.event_name == 'workflow_dispatch'
@@ -41,4 +41,4 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Apply is not implemented yet
-        run: echo "tofu apply is not implemented yet for ${{ inputs.dir }}"
+        run: echo "terraform apply is not implemented yet for ${{ inputs.dir }}"

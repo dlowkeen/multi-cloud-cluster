@@ -1,7 +1,7 @@
 # VPC for gcp-usc1-lab. CIDR, region, and project_id come from
 # infra/registry/networks/gcp-usc1-lab.yaml.
 # The S3 backend uses the AWS tooling role. The Google provider impersonates
-# opentofu-apply in this network's project. Bump ref to roll this module forward.
+# terraform-apply in this network's project. Bump ref to roll this module forward.
 
 terraform {
   backend "s3" {
@@ -13,14 +13,14 @@ terraform {
 
 variable "project_id" {
   type        = string
-  description = "From infra/registry/networks/gcp-usc1-lab.yaml. opentofu-apply in this project must trust the tooling identity."
+  description = "From infra/registry/networks/gcp-usc1-lab.yaml. terraform-apply in this project must trust the tooling identity."
 }
 
 provider "google" {
   project = var.project_id
   region  = "us-central1"
 
-  impersonate_service_account = "opentofu-apply@${var.project_id}.iam.gserviceaccount.com"
+  impersonate_service_account = "terraform-apply@${var.project_id}.iam.gserviceaccount.com"
 }
 
 module "network" {

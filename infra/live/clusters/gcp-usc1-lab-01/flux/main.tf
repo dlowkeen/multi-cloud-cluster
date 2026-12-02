@@ -19,7 +19,7 @@ provider "google" {
   project = var.project_id
   region  = "us-central1"
 
-  impersonate_service_account = "opentofu-apply@${var.project_id}.iam.gserviceaccount.com"
+  impersonate_service_account = "terraform-apply@${var.project_id}.iam.gserviceaccount.com"
 }
 
 module "flux" {

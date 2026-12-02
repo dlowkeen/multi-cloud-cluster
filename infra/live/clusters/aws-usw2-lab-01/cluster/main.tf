@@ -1,6 +1,6 @@
 # EKS cluster for aws-usw2-lab-01. Identity and sizing come from
 # infra/registry/clusters/aws-usw2-lab-01.yaml.
-# The backend uses the tooling role. The provider assumes opentofu-apply
+# The backend uses the tooling role. The provider assumes terraform-apply
 # in this cluster's account. Bump ref to roll this module forward. Canary first, then ring-1.
 
 terraform {
@@ -20,7 +20,7 @@ provider "aws" {
   region = "us-west-2"
 
   assume_role {
-    role_arn = "arn:aws:iam::${var.account_id}:role/opentofu-apply"
+    role_arn = "arn:aws:iam::${var.account_id}:role/terraform-apply"
   }
 }
 

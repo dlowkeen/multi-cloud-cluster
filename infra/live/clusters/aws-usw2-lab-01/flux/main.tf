@@ -19,7 +19,7 @@ provider "aws" {
   region = "us-west-2"
 
   assume_role {
-    role_arn = "arn:aws:iam::${var.account_id}:role/opentofu-apply"
+    role_arn = "arn:aws:iam::${var.account_id}:role/terraform-apply"
   }
 }
 

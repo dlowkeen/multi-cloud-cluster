@@ -13,14 +13,14 @@ terraform {
 
 variable "tooling_account_id" {
   type        = string
-  description = "Tooling account. opentofu-apply there hosts the shared DNS records."
+  description = "Tooling account. terraform-apply there hosts the shared DNS records."
 }
 
 provider "aws" {
   region = "<state-bucket-region>"
 
   assume_role {
-    role_arn = "arn:aws:iam::${var.tooling_account_id}:role/opentofu-apply"
+    role_arn = "arn:aws:iam::${var.tooling_account_id}:role/terraform-apply"
   }
 }
 
