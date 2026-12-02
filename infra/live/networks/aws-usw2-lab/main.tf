@@ -1,12 +1,26 @@
-# VPC for aws-usw2-lab. CIDR and region come from
+# VPC for aws-usw2-lab. CIDR, region, and account_id come from
 # infra/registry/networks/aws-usw2-lab.yaml.
-# Bump ref to roll this module forward.
+# The backend uses the tooling role. The provider assumes opentofu-apply
+# in this network's account. Bump ref to roll this module forward.
 
 terraform {
   backend "s3" {
     bucket = "<state-bucket>"
     key    = "networks/aws-usw2-lab.tfstate"
     region = "<state-bucket-region>"
+  }
+}
+
+variable "account_id" {
+  type        = string
+  description = "From infra/registry/networks/aws-usw2-lab.yaml. opentofu-apply in this account must trust the tooling role."
+}
+
+provider "aws" {
+  region = "us-west-2"
+
+  assume_role {
+    role_arn = "arn:aws:iam::${var.account_id}:role/opentofu-apply"
   }
 }
 

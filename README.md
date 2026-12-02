@@ -6,7 +6,7 @@ The plan, decisions, and build order are in [docs/multi-cloud-k8s-cluster-plan.m
 
 ## Layout
 
-- `infra/registry/` — identity of each network and cluster
+- `infra/registry/` — identity of each network and cluster, including the account or project that owns it
 - `infra/modules/` — reusable OpenTofu modules, grouped by what they produce, no state of their own
 - `infra/live/` — one directory per state file; the module `ref` in that directory is the rollout pin
 - `infra/scripts/` — registry loading, the CI ring matrix, and the ring check
@@ -21,3 +21,5 @@ Apply a stack with:
 ```
 make apply DIR=infra/live/clusters/aws-usw2-lab-01/cluster
 ```
+
+CI assumes a role in the account named by the registry. The credential plan is in [docs/multi-cloud-k8s-cluster-plan.md](docs/multi-cloud-k8s-cluster-plan.md#ci-credentials).

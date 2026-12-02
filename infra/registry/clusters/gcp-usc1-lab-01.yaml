@@ -3,6 +3,7 @@ provider: gcp
 region: us-central1
 env: lab
 network: gcp-usc1-lab
+project_id: "<gcp-project-id>" # billing boundary; matches network gcp-usc1-lab
 k8s_version: "1.33"
 node_count: 2
 ring: ring-1

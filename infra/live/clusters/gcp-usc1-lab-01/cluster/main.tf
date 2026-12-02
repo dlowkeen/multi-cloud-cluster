@@ -1,6 +1,7 @@
 # GKE cluster for gcp-usc1-lab-01. Identity and sizing come from
 # infra/registry/clusters/gcp-usc1-lab-01.yaml.
-# Bump ref to roll this module forward.
+# The S3 backend uses the AWS tooling role. The Google provider impersonates
+# opentofu-apply in this cluster's project. Bump ref to roll this module forward.
 
 terraform {
   backend "s3" {
@@ -8,6 +9,18 @@ terraform {
     key    = "clusters/gcp-usc1-lab-01/cluster.tfstate"
     region = "<state-bucket-region>"
   }
+}
+
+variable "project_id" {
+  type        = string
+  description = "From infra/registry/clusters/gcp-usc1-lab-01.yaml. Must match network gcp-usc1-lab."
+}
+
+provider "google" {
+  project = var.project_id
+  region  = "us-central1"
+
+  impersonate_service_account = "opentofu-apply@${var.project_id}.iam.gserviceaccount.com"
 }
 
 module "cluster" {

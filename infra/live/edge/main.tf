@@ -1,12 +1,26 @@
 # DNS zone, weighted records, and health checks in front of both clusters.
+# Lives in the tooling account: one record set points at every cluster.
 # Apply after each cluster's ingress has a load balancer hostname.
-# Bump ref to roll this module forward.
+# The Cloudflare token for phase 2 is the one static GitHub secret.
 
 terraform {
   backend "s3" {
     bucket = "<state-bucket>"
     key    = "edge/edge.tfstate"
     region = "<state-bucket-region>"
+  }
+}
+
+variable "tooling_account_id" {
+  type        = string
+  description = "Tooling account. opentofu-apply there hosts the shared DNS records."
+}
+
+provider "aws" {
+  region = "<state-bucket-region>"
+
+  assume_role {
+    role_arn = "arn:aws:iam::${var.tooling_account_id}:role/opentofu-apply"
   }
 }
 

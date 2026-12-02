@@ -1,0 +1,44 @@
+# Plan on pull requests. Apply on main, one live directory at a time.
+# OIDC assumes the tooling role. OpenTofu then assumes opentofu-apply in the
+# account named by that directory's registry file. See
+# docs/multi-cloud-k8s-cluster-plan.md (CI credentials).
+
+name: tofu
+
+on:
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      dir:
+        description: Live directory to apply
+        required: true
+        type: string
+      ring:
+        description: GitHub Environment used as the approval gate
+        required: true
+        type: choice
+        options:
+          - canary
+          - ring-1
+
+permissions:
+  id-token: write
+  contents: read
+
+jobs:
+  plan:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Plan is not implemented yet
+        run: echo "tofu plan is not implemented yet"
+
+  apply:
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    environment: ${{ inputs.ring }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Apply is not implemented yet
+        run: echo "tofu apply is not implemented yet for ${{ inputs.dir }}"

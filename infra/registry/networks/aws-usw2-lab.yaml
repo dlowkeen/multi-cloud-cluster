@@ -1,4 +1,5 @@
 name: aws-usw2-lab
 provider: aws
 region: us-west-2
+account_id: "<aws-account-id>" # same account as the clusters that use this network
 cidr: 10.10.0.0/16
