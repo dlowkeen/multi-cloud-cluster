@@ -32,13 +32,13 @@ module "eks" {
   source = "git::https://github.com/<you>/multicloud-lab.git//infra/modules/cluster/eks?ref=v0.1.0"
 
   cluster_name    = "aws-usw2-lab-01"
-  cluster_version = "1.33"
+  cluster_version = "1.37"
   vpc_id          = "vpc-0123456789abcdef0"
   subnet_ids      = ["subnet-aaa", "subnet-bbb"]
 
   node_groups = {
     system = {
-      kubernetes_version = "1.33"
+      kubernetes_version = "1.37"
       min_size           = 2
       max_size           = 3
       desired_size       = 2
@@ -48,7 +48,7 @@ module "eks" {
   addons = {
     vpc-cni            = { version = "v1.19.0-eksbuild.1" }
     coredns            = { version = "v1.11.4-eksbuild.2" }
-    kube-proxy         = { version = "v1.33.0-eksbuild.2" }
+    kube-proxy         = { version = "v1.37.0-eksbuild.1" }
     aws-ebs-csi-driver = { version = "v1.40.0-eksbuild.1" }
   }
 }
@@ -58,12 +58,12 @@ The version strings above are illustrations. Look up builds that match the clust
 
 ```bash
 aws eks describe-addon-versions \
-  --kubernetes-version 1.33 \
+  --kubernetes-version 1.37 \
   --addon-name vpc-cni \
   --query 'addons[].addonVersions[].addonVersion'
 ```
 
-A working root module is in `examples/complete`. It selects the EKS default add-on build for `addon_kubernetes_version`, so the example does not hardcode build numbers. `examples/staged-upgrade` is the 1.32 to 1.33 upgrade.
+A working root module is in `examples/complete`. It selects the EKS default add-on build for `addon_kubernetes_version`, so the example does not hardcode build numbers. `examples/staged-upgrade` is the 1.36 to 1.37 upgrade.
 
 ## First apply
 
@@ -84,7 +84,7 @@ The private API endpoint is on by default and the public endpoint is off. Turn o
 
 EKS upgrades one minor version at a time, and the control plane has to move before nodes. The module keeps the three version inputs independent and rejects a plan that skips a minor, downgrades, or puts a node group ahead of the control plane.
 
-1. Change only `cluster_version`, for example `1.32` to `1.33`. Leave node group `kubernetes_version` and add-on versions as they are. Apply.
+1. Change only `cluster_version`, for example `1.36` to `1.37`. Leave node group `kubernetes_version` and add-on versions as they are. Apply.
 2. Wait until `aws eks describe-cluster` reports `ACTIVE` and the new version. `kubectl get nodes` should still show the old version.
 3. Set each node group `kubernetes_version` to the control plane version. Apply. EKS cordons and drains, replacing nodes within `max_unavailable` or `max_unavailable_percentage`.
 4. Wait until every node is `Ready` and reports the new version. Watch workloads that have PodDisruptionBudgets.
@@ -119,7 +119,7 @@ vpc-cni and the EBS CSI driver get IAM roles for their service accounts. The tru
 | Name | Description | Default |
 | --- | --- | --- |
 | `cluster_name` | Cluster name. At most 45 characters. | required |
-| `cluster_version` | Control plane minor version, such as `1.33`. | required |
+| `cluster_version` | Control plane minor version, such as `1.37`. | required |
 | `vpc_id` | VPC that owns the subnets. | required |
 | `subnet_ids` | Private subnet IDs in at least two AZs. | required |
 | `endpoint_private_access` | Private API endpoint. | `true` |

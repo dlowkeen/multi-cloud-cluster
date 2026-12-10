@@ -4,6 +4,6 @@ region: us-west-2
 env: lab
 network: aws-usw2-lab
 account_id: "<aws-account-id>" # billing boundary; matches network aws-usw2-lab
-k8s_version: "1.33"
+k8s_version: "1.37"
 node_count: 2
 ring: canary        # rollout order: canary, then ring-1, then ring-2
