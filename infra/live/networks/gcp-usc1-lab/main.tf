@@ -25,4 +25,28 @@ provider "google" {
 
 module "network" {
   source = "git::https://github.com/<you>/multicloud-lab.git//infra/modules/network/gcp?ref=v0.1.0"
+
+  name   = "gcp-usc1-lab"
+  region = "us-central1"
+  cidr   = "10.20.0.0/16"
+}
+
+output "network_name" {
+  description = "Pass to infra/live/clusters/gcp-usc1-lab-01/cluster."
+  value       = module.network.network_name
+}
+
+output "subnet_name" {
+  description = "Pass to the GKE module."
+  value       = module.network.subnet_name
+}
+
+output "pod_range_name" {
+  description = "GKE pod secondary range."
+  value       = module.network.pod_range_name
+}
+
+output "service_range_name" {
+  description = "GKE service secondary range."
+  value       = module.network.service_range_name
 }

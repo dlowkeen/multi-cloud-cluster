@@ -10,11 +10,11 @@ variable "cluster_name" {
 
 variable "cluster_version" {
   type        = string
-  description = "Control plane Kubernetes version, such as 1.33. Upgrade this alone, then node groups, then add-ons."
+  description = "Control plane Kubernetes version, such as 1.37. Upgrade this alone, then node groups, then add-ons."
 
   validation {
     condition     = can(regex("^1\\.(2[5-9]|[3-9][0-9])$", var.cluster_version))
-    error_message = "cluster_version must be an EKS minor version of 1.25 or newer, such as 1.33."
+    error_message = "cluster_version must be an EKS minor version of 1.25 or newer, such as 1.37."
   }
 }
 
